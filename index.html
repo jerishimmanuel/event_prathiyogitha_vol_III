@@ -2099,6 +2099,10 @@ body {
     font-family: 'Orbitron', sans-serif !important;
 }
 
+#event.event-showcase.announcement-open {
+    z-index: 500 !important;
+}
+
 /* ANNOUNCEMENT POPUP */
 
 #event .doom-announcement {
@@ -2943,6 +2947,9 @@ body {
     max-width: 1100px;
     max-height: 90vh;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     padding: 45px;
     box-sizing: border-box;
     text-align: center;
@@ -2952,6 +2959,10 @@ body {
     border-radius: 25px;
     box-shadow: 0 0 25px #00ff75,
                 inset 0 0 25px rgba(0,255,117,.12);
+}
+
+#eventAnnouncement .announcement-box::-webkit-scrollbar {
+    display: none;
 }
 
 #eventAnnouncement .announcement-box h1 {
@@ -2993,7 +3004,12 @@ body {
 #eventAnnouncement .announcement-close {
     position: absolute;
     top: 12px;
-    right: 20px;
+    right: 12px;
+    z-index: 10000000;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
     background: transparent;
     border: none;
     color: #ffffff;
@@ -3011,13 +3027,21 @@ body {
 
 @media (max-width: 600px) {
     #eventAnnouncement {
-        padding: 12px;
+        padding: 8px;
     }
 
     #eventAnnouncement .announcement-box {
         width: 100%;
-        padding: 45px 18px 25px;
+        max-height: calc(100dvh - 16px);
+        padding: 56px 18px 25px;
         border-radius: 16px;
+    }
+
+    #eventAnnouncement .announcement-close {
+        top: 4px;
+        right: 4px;
+        width: min(44px, calc(100vw - 8px));
+        height: min(44px, calc(100vw - 8px));
     }
 }
 #event .technical-event-card {
@@ -3656,14 +3680,14 @@ body {
 
     <!-- ANNOUNCEMENT POPUP -->
     <div id="eventAnnouncement" class="event-announcement">
-        <div class="announcement-box">
+        <button id="closeAnnouncement"
+                class="announcement-close"
+                type="button"
+                aria-label="Close announcement">
+            &times;
+        </button>
 
-            <button id="closeAnnouncement"
-                    class="announcement-close"
-                    type="button"
-                    aria-label="Close announcement">
-                &times;
-            </button>
+        <div class="announcement-box">
 
             <h1>◇ ANNOUNCEMENT</h1>
             <div class="announcement-line"></div>
@@ -6747,6 +6771,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const announcement = document.getElementById("eventAnnouncement");
     const closeButton = document.getElementById("closeAnnouncement");
+    const eventPage = document.getElementById("event");
 
     const eventMenuLink = document.querySelector(
         '.menu-link[href="#event"]'
@@ -6757,22 +6782,43 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    function showAnnouncement() {
+        announcement.style.display = "flex";
+
+        if (eventPage) {
+            eventPage.classList.add("announcement-open");
+        }
+    }
+
+    function hideAnnouncement() {
+        announcement.style.display = "none";
+
+        if (eventPage) {
+            eventPage.classList.remove("announcement-open");
+        }
+    }
+
     // Show announcement when EVENT is selected
     if (eventMenuLink) {
-        eventMenuLink.addEventListener("click", function () {
-            announcement.style.display = "flex";
-        });
+        eventMenuLink.addEventListener("click", showAnnouncement);
     }
 
     // Close announcement
-    closeButton.addEventListener("click", function () {
-        announcement.style.display = "none";
+    closeButton.addEventListener("click", hideAnnouncement);
+
+    announcement.addEventListener("click", function (event) {
+        if (event.target === announcement) {
+            hideAnnouncement();
+        }
     });
 
     // Close using Escape key
     document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
-            announcement.style.display = "none";
+        if (
+            e.key === "Escape" &&
+            announcement.style.display === "flex"
+        ) {
+            hideAnnouncement();
         }
     });
 
