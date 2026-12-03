@@ -117,6 +117,30 @@ body {
     cursor: pointer;
 }
 
+#skip-entry-btn {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+
+    padding: 9px 14px;
+    border: 1px solid var(--logo-green);
+    border-radius: 999px;
+    background: rgba(0, 21, 11, 0.9);
+    color: var(--logo-green);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+#skip-entry-btn:hover,
+#skip-entry-btn:focus-visible {
+    background: var(--logo-green);
+    color: #001008;
+}
+
 #video-error {
     position: absolute;
     left: 15px;
@@ -3504,6 +3528,10 @@ body {
             🔊 ENABLE SOUND
         </button>
 
+        <button id="skip-entry-btn" type="button">
+            SKIP INTRO
+        </button>
+
         <p id="video-error"></p>
 
         <div id="final-entrance">
@@ -5285,8 +5313,10 @@ loadEntryVideo();
 const finalEntrance = document.getElementById("final-entrance");
 const enterBtn = document.getElementById("enter-btn");
 const soundBtn = document.getElementById("sound-btn");
+const skipEntryBtn = document.getElementById("skip-entry-btn");
 const entryScreen = document.getElementById("entry-screen");
 const errorMessage = document.getElementById("video-error");
+let entryVideoSkipped = false;
 
 const brochureModal = document.getElementById("brochure-modal");
 const closeBrochure = document.getElementById("close-brochure");
@@ -5426,6 +5456,20 @@ setInterval(updateCountdown, 1000);
 // 4. ENTRY VIDEO
 // =============================================
 
+function showFinalEntrance() {
+    if (soundBtn) {
+        soundBtn.classList.add("hidden");
+    }
+
+    if (skipEntryBtn) {
+        skipEntryBtn.classList.add("hidden");
+    }
+
+    if (finalEntrance) {
+        finalEntrance.classList.add("show");
+    }
+}
+
 async function startEntryVideo() {
 
     if (!entryVideo) return;
@@ -5439,6 +5483,8 @@ async function startEntryVideo() {
 
     } catch (error) {
 
+        if (entryVideoSkipped) return;
+
         entryVideo.muted = true;
 
         try {
@@ -5450,6 +5496,8 @@ async function startEntryVideo() {
             }
 
         } catch (playError) {
+
+            if (entryVideoSkipped) return;
 
             if (errorMessage) {
                 errorMessage.textContent =
@@ -5495,14 +5543,16 @@ if (soundBtn && entryVideo) {
 
 if (entryVideo && finalEntrance) {
 
-    entryVideo.addEventListener("ended", () => {
+    entryVideo.addEventListener("ended", showFinalEntrance);
 
-        if (soundBtn) {
-            soundBtn.classList.add("hidden");
-        }
+    if (skipEntryBtn) {
+        skipEntryBtn.addEventListener("click", () => {
+            entryVideoSkipped = true;
+            entryVideo.pause();
+            showFinalEntrance();
+        });
+    }
 
-        finalEntrance.classList.add("show");
-    });
 }
 
 
