@@ -5278,6 +5278,11 @@ let homepageEntered = false;
 let videoMuted = true;
 let aboutSectionActive = false;
 
+function disableBackgroundCaptions(player) {
+    player.unloadModule("captions");
+    player.unloadModule("cc");
+}
+
 window.onYouTubeIframeAPIReady = () => {
     backgroundPlayer = new YT.Player("background-video-player", {
         videoId: backgroundVideoId,
@@ -5297,13 +5302,18 @@ window.onYouTubeIframeAPIReady = () => {
         events: {
             onReady: () => {
                 backgroundPlayerReady = true;
-                backgroundPlayer.unloadModule("captions");
+                disableBackgroundCaptions(backgroundPlayer);
 
                 if (homepageEntered && !aboutSectionActive) {
                     startHomepageVideo(true);
                 }
 
                 updateMuteButton();
+            },
+            onStateChange: event => {
+                if (event.data === YT.PlayerState.PLAYING) {
+                    disableBackgroundCaptions(event.target);
+                }
             },
             onAutoplayBlocked: () => {
                 videoMuted = true;
