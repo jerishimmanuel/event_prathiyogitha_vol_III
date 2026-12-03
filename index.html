@@ -353,12 +353,12 @@ body {
 
 #close-brochure {
     position: fixed;
-    top: 12px;
-    right: 12px;
-    z-index: 10;
+    top: 8px;
+    right: 8px;
+    z-index: 2101;
 
-    width: 50px;
-    height: 50px;
+    width: clamp(32px, 5vw, 50px);
+    height: clamp(32px, 5vw, 50px);
 
     border: 2px solid var(--logo-green);
     border-radius: 50%;
@@ -370,6 +370,7 @@ body {
     font-weight: bold;
 
     cursor: pointer;
+    pointer-events: auto;
 
     box-shadow: 0 0 15px var(--logo-green-glow);
     transition: 0.3s;
@@ -1495,10 +1496,10 @@ body {
     }
 
     #close-brochure {
-        width: 44px;
-        height: 44px;
-        top: 12px;
-        right: 12px;
+        width: clamp(28px, 10vw, 44px);
+        height: clamp(28px, 10vw, 44px);
+        top: 4px;
+        right: 4px;
         font-size: 26px;
     }
 
@@ -3522,11 +3523,11 @@ body {
     <!-- STAGE 2: BROCHURE -->
     <section id="brochure-modal" class="hidden">
 
-        <div class="brochure-container">
+        <button id="close-brochure" type="button" aria-label="Close brochure">
+            ×
+        </button>
 
-            <button id="close-brochure" type="button" aria-label="Close brochure">
-                ×
-            </button>
+        <div class="brochure-container">
 
             <img
                 src="assets/broucher.jpg"
@@ -5576,6 +5577,14 @@ if (closeBrochure && brochureModal) {
 
         // Background video continues playing.
 
+    });
+}
+
+if (brochureModal) {
+    brochureModal.addEventListener("click", event => {
+        if (event.target === brochureModal) {
+            brochureModal.classList.add("hidden");
+        }
     });
 }
 
