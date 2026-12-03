@@ -405,17 +405,22 @@ body {
     position: fixed;
     inset: 0;
     z-index: 0;
-
-    width: 100%;
-    height: 100%;
-
-    object-fit: cover;
-    object-position: center;
-
+    overflow: hidden;
     background: #000;
-
-    filter: brightness(0.85) contrast(1.15) saturate(1.12);
     pointer-events: none;
+}
+
+#background-video iframe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100vw;
+    height: 56.25vw;
+    min-width: 177.78vh;
+    min-height: 100vh;
+    transform: translate(-50%, -50%);
+    border: 0;
+    filter: brightness(0.85) contrast(1.15) saturate(1.12);
 }
 
 .homepage-overlay {
@@ -3533,9 +3538,7 @@ body {
     <!-- STAGE 3: MAIN WEBSITE -->
     <main id="main-site" class="hidden">
 
-        <video id="background-video" loop playsinline preload="none">
-            <source src="https://res.cloudinary.com/dj3jtqee/video/upload/v1795627373/background_vidoe.mp4" type="video/mp4">
-        </video>
+        <div id="background-video" aria-hidden="true"></div>
 
         <div class="homepage-overlay"></div>
 
@@ -5251,7 +5254,7 @@ const brochureModal = document.getElementById("brochure-modal");
 const closeBrochure = document.getElementById("close-brochure");
 
 const mainSite = document.getElementById("main-site");
-const backgroundVideo = document.getElementById("background-video");
+const backgroundVideoContainer = document.getElementById("background-video");
 
 const menuToggle = document.getElementById("menu-toggle");
 const sideMenu = document.getElementById("side-menu");
@@ -5260,6 +5263,57 @@ const menuBackdrop = document.getElementById("menu-backdrop");
 
 const muteBtn = document.getElementById("mute-btn");
 const muteIcon = document.getElementById("mute-icon");
+
+const backgroundVideoId = "6QzRB7g1JNU";
+let backgroundPlayer = null;
+let backgroundPlayerReady = false;
+let homepageEntered = false;
+let videoMuted = true;
+let aboutSectionActive = false;
+
+window.onYouTubeIframeAPIReady = () => {
+    backgroundPlayer = new YT.Player("background-video", {
+        videoId: backgroundVideoId,
+        playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            loop: 1,
+            modestbranding: 1,
+            playsinline: 1,
+            playlist: backgroundVideoId,
+            rel: 0,
+            origin: window.location.origin
+        },
+        events: {
+            onReady: () => {
+                backgroundPlayerReady = true;
+
+                if (homepageEntered && !aboutSectionActive) {
+                    startHomepageVideo(true);
+                }
+
+                updateMuteButton();
+            },
+            onAutoplayBlocked: () => {
+                videoMuted = true;
+                backgroundPlayer.mute();
+                backgroundPlayer.setVolume(0);
+                backgroundPlayer.playVideo();
+                updateMuteButton();
+            },
+            onError: event => {
+                console.error("YouTube background video error:", event.data);
+            }
+        }
+    });
+};
+
+const youtubeApiScript = document.createElement("script");
+youtubeApiScript.src = "https://www.youtube.com/iframe_api";
+youtubeApiScript.async = true;
+document.head.appendChild(youtubeApiScript);
 
 
 // =============================================
@@ -5316,21 +5370,6 @@ function updateCountdown() {
 
 updateCountdown();
 setInterval(updateCountdown, 1000);
-
-
-// =============================================
-// 3. INITIAL VIDEO SETTINGS
-// =============================================
-
-// Background video remains paused until LET'S GO.
-
-if (backgroundVideo) {
-    backgroundVideo.pause();
-    backgroundVideo.autoplay = false;
-    backgroundVideo.muted = true;
-    backgroundVideo.volume = 0;
-    backgroundVideo.preload = "none";
-}
 
 
 // =============================================
@@ -5423,10 +5462,11 @@ if (entryVideo && finalEntrance) {
 
 function updateMuteButton() {
 
-    if (!backgroundVideo || !muteBtn || !muteIcon) return;
+    if (!backgroundVideoContainer || !muteBtn || !muteIcon) return;
 
-    const isMuted =
-        backgroundVideo.muted || backgroundVideo.volume === 0;
+    const isMuted = backgroundPlayerReady
+        ? backgroundPlayer.isMuted()
+        : videoMuted;
 
     if (isMuted) {
 
@@ -5467,17 +5507,9 @@ function updateMuteButton() {
 // 8. LET'S GO - OPEN HOMEPAGE
 // =============================================
 
-let homepageEntered = false;
-let videoMuted = true;
-let aboutSectionActive = false;
-
-if (backgroundVideo) {
-    videoMuted = backgroundVideo.muted;
-}
-
 if (enterBtn) {
 
-    enterBtn.addEventListener("click", async () => {
+    enterBtn.addEventListener("click", () => {
 
         if (homepageEntered) return;
 
@@ -5504,51 +5536,9 @@ if (enterBtn) {
             brochureModal.classList.remove("hidden");
         }
 
-        // Start background video with audio.
-        if (backgroundVideo) {
-
-            backgroundVideo.pause();
-            backgroundVideo.currentTime = 0;
-
-            backgroundVideo.muted = false;
-            backgroundVideo.defaultMuted = false;
-            backgroundVideo.volume = 1;
-
-            videoMuted = false;
-
-            backgroundVideo.load();
-
-            try {
-
-                await backgroundVideo.play();
-
-                console.log("Homepage video started with audio.");
-
-            } catch (error) {
-
-                console.warn(
-                    "Browser blocked autoplay with sound.",
-                    error
-                );
-
-                // Browser fallback.
-                backgroundVideo.muted = true;
-                backgroundVideo.volume = 0;
-                videoMuted = true;
-
-                try {
-
-                    await backgroundVideo.play();
-
-                } catch (playError) {
-
-                    console.error(
-                        "Homepage video could not play:",
-                        playError
-                    );
-                }
-            }
-        }
+        // Start with sound when allowed; the player falls back to muted autoplay.
+        videoMuted = false;
+        startHomepageVideo(true);
 
         updateMuteButton();
 
@@ -5716,17 +5706,34 @@ document.querySelectorAll(".menu-link").forEach(link => {
 // 12. BACKGROUND VIDEO CONTROL
 // =============================================
 
-function pauseHomepageVideo() {
+function startHomepageVideo(restart) {
 
-    if (!backgroundVideo) return;
+    if (!backgroundPlayerReady || !backgroundPlayer) return;
+
+    if (videoMuted) {
+        backgroundPlayer.mute();
+        backgroundPlayer.setVolume(0);
+    } else {
+        backgroundPlayer.unMute();
+        backgroundPlayer.setVolume(100);
+    }
+
+    if (restart) {
+        backgroundPlayer.seekTo(0, true);
+    }
+
+    backgroundPlayer.playVideo();
+}
+
+
+function pauseHomepageVideo() {
 
     aboutSectionActive = true;
 
-    // Store current mute preference.
-    videoMuted = backgroundVideo.muted;
-
-    // Pause video and audio.
-    backgroundVideo.pause();
+    if (backgroundPlayerReady && backgroundPlayer) {
+        videoMuted = backgroundPlayer.isMuted();
+        backgroundPlayer.pauseVideo();
+    }
 
     updateMuteButton();
 }
@@ -5734,22 +5741,11 @@ function pauseHomepageVideo() {
 
 function resumeHomepageVideo() {
 
-    if (!backgroundVideo || !homepageEntered) return;
+    if (!homepageEntered) return;
 
     aboutSectionActive = false;
 
-    // Restore previous mute preference.
-    backgroundVideo.muted = videoMuted;
-    backgroundVideo.volume = videoMuted ? 0 : 1;
-
-    backgroundVideo.play().catch(error => {
-
-        console.warn(
-            "Could not resume homepage video:",
-            error
-        );
-
-    });
+    startHomepageVideo(false);
 
     updateMuteButton();
 }
@@ -5763,29 +5759,26 @@ openPage("home");
 // 13. HOMEPAGE MUTE / UNMUTE
 // =============================================
 
-if (muteBtn && backgroundVideo) {
+if (muteBtn) {
 
-    muteBtn.addEventListener("click", async () => {
+    muteBtn.addEventListener("click", () => {
 
         // Do not restart video on About Us.
         if (aboutSectionActive) return;
 
-        if (backgroundVideo.paused) {
-
-            try {
-
-                await backgroundVideo.play();
-
-            } catch (error) {
-
-                console.error("Video playback error:", error);
-            }
-        }
-
         videoMuted = !videoMuted;
 
-        backgroundVideo.muted = videoMuted;
-        backgroundVideo.volume = videoMuted ? 0 : 1;
+        if (backgroundPlayerReady && backgroundPlayer) {
+            if (videoMuted) {
+                backgroundPlayer.mute();
+                backgroundPlayer.setVolume(0);
+            } else {
+                backgroundPlayer.unMute();
+                backgroundPlayer.setVolume(100);
+            }
+
+            backgroundPlayer.playVideo();
+        }
 
         updateMuteButton();
 
@@ -6354,20 +6347,6 @@ if (entryVideo) {
                 "Entry video not found. Check assets/entry_video.mp4.";
 
         }
-    });
-}
-
-
-if (backgroundVideo) {
-
-    backgroundVideo.addEventListener("error", () => {
-
-        console.error(
-            "Background video not found: assets/background_vidoe.mp4"
-        );
-
-        console.error(backgroundVideo.error);
-
     });
 }
 
