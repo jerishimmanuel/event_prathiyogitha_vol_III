@@ -318,7 +318,9 @@ body {
     justify-content: center;
     align-items: center;
 
-    padding: 30px;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 12px;
 
     background: rgba(0, 0, 0, 0.88);
     backdrop-filter: blur(8px);
@@ -327,8 +329,12 @@ body {
 .brochure-container {
     position: relative;
 
-    width: min(940px, 90vw);
-    max-height: 88vh;
+    box-sizing: border-box;
+    min-width: 0;
+    width: min(940px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: hidden;
     padding: 12px;
 
     background: #001008;
@@ -345,20 +351,21 @@ body {
     display: block;
 
     width: 100%;
-    max-height: calc(88vh - 24px);
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
 
     object-fit: contain;
     border-radius: 5px;
 }
 
 #close-brochure {
-    position: fixed;
+    position: absolute;
     top: 8px;
     right: 8px;
     z-index: 2101;
 
-    width: clamp(32px, 5vw, 50px);
-    height: clamp(32px, 5vw, 50px);
+    width: min(50px, calc(100vw - 16px));
+    height: min(50px, calc(100vw - 16px));
 
     border: 2px solid var(--logo-green);
     border-radius: 50%;
@@ -1491,13 +1498,13 @@ body {
     }
 
     .brochure-container {
-        width: 95vw;
+        width: calc(100vw - 24px);
         padding: 6px;
     }
 
     #close-brochure {
-        width: clamp(28px, 10vw, 44px);
-        height: clamp(28px, 10vw, 44px);
+        width: min(40px, calc(100vw - 8px));
+        height: min(40px, calc(100vw - 8px));
         top: 4px;
         right: 4px;
         font-size: 26px;
