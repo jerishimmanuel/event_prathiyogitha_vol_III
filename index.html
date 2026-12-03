@@ -5297,6 +5297,7 @@ window.onYouTubeIframeAPIReady = () => {
         events: {
             onReady: () => {
                 backgroundPlayerReady = true;
+                backgroundPlayer.unloadModule("captions");
 
                 if (homepageEntered && !aboutSectionActive) {
                     startHomepageVideo(true);
