@@ -410,14 +410,19 @@ body {
     pointer-events: none;
 }
 
+#background-video-player {
+    position: absolute;
+    inset: 0;
+}
+
 #background-video iframe {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 100vw;
-    height: 56.25vw;
-    min-width: 177.78vh;
-    min-height: 100vh;
+    width: 100vw !important;
+    height: 56.25vw !important;
+    min-width: 177.78vh !important;
+    min-height: 100vh !important;
     transform: translate(-50%, -50%);
     border: 0;
     filter: brightness(0.85) contrast(1.15) saturate(1.12);
@@ -3538,7 +3543,9 @@ body {
     <!-- STAGE 3: MAIN WEBSITE -->
     <main id="main-site" class="hidden">
 
-        <div id="background-video" aria-hidden="true"></div>
+        <div id="background-video" aria-hidden="true">
+            <div id="background-video-player"></div>
+        </div>
 
         <div class="homepage-overlay"></div>
 
@@ -5272,10 +5279,11 @@ let videoMuted = true;
 let aboutSectionActive = false;
 
 window.onYouTubeIframeAPIReady = () => {
-    backgroundPlayer = new YT.Player("background-video", {
+    backgroundPlayer = new YT.Player("background-video-player", {
         videoId: backgroundVideoId,
         playerVars: {
             autoplay: 0,
+            cc_load_policy: 0,
             controls: 0,
             disablekb: 1,
             fs: 0,
